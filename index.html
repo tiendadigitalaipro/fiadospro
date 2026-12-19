@@ -164,6 +164,27 @@
   }
   @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
   .rise{animation:rise 220ms var(--ease-out) both}
+/* ---------- Conversion Bs <-> USD ---------- */
+.rates-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px}
+.rates-bar .rates-label{color:var(--text-3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
+.rate-btn{padding:6px 14px;font-size:12px;font-weight:700;color:var(--text-2);border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;min-height:32px;transition:color var(--dur) var(--ease-out),background var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out)}
+.rate-btn:hover{color:var(--text);border-color:var(--brand)}
+.rate-btn[aria-pressed="true"]{background:var(--brand-soft);color:var(--brand);border-color:var(--brand)}
+.rate-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.rate-value{color:var(--brand);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;margin-left:2px}
+.conv-group{display:flex;align-items:center;gap:6px;margin-left:auto}
+.conv-field{display:flex;align-items:center;gap:4px}
+.conv-field span{color:var(--text-3);font-size:12px;font-weight:600}
+.conv-field input{width:112px;min-height:34px;padding:7px 10px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.conv-field input:focus-visible{border-color:var(--brand);outline:none}
+.export-btns{display:flex;gap:6px;align-items:center}
+@media (max-width:760px){
+  .conv-group{margin-left:0;flex-basis:100%;justify-content:space-between}
+  .conv-field{flex:1}
+  .conv-field input{width:100%}
+  .rates-bar{padding:10px 12px;gap:6px}
+}
+
 </style>
 
     <script>
@@ -193,6 +214,26 @@
       <span class="fecha" id="fechaHoy"></span>
     </div>
   </header>
+
+  <div class="rates-bar">
+    <span class="rates-label">Tasa</span>
+    <button class="rate-btn" data-tasa="bcv" aria-pressed="true" onclick="setTasa('bcv')">BCV</button>
+    <button class="rate-btn" data-tasa="usdt" aria-pressed="false" onclick="setTasa('usdt')">USDT</button>
+    <button class="rate-btn" data-tasa="p2p" aria-pressed="false" onclick="setTasa('p2p')">P2P</button>
+    <span class="rate-value" id="tasa-valor">—</span>
+
+    <div class="conv-group">
+      <label class="conv-field"><span>Bs</span>
+        <input type="number" id="conv-bs" inputmode="decimal" placeholder="0.00" min="0" step="0.01" oninput="convDesde('bs')">
+      </label>
+      <span style="color:var(--text-3);font-size:12px">⇄</span>
+      <label class="conv-field"><span>$</span>
+        <input type="number" id="conv-usd" inputmode="decimal" placeholder="0.00" min="0" step="0.01" oninput="convDesde('usd')">
+      </label>
+      <button class="btn btn-ghost btn-sm" onclick="limpiarConv()" title="Limpiar">✕</button>
+    </div>
+  </div>
+
 
   <div class="tabs" role="tablist" aria-label="Secciones">
     <button class="tab" role="tab" aria-selected="true" data-tab="dashboard">Resumen</button>
@@ -723,6 +764,99 @@ async function init(){
   await cargarDatos();
   refreshSelect();renderDashboard();renderFiados();renderContado();renderClientes();
 }
+/* ===================== CONVERSION Bs <-> USD ===================== */
+const TASAS = {bcv: 36.70, usdt: 36.90, p2p: 36.50};
+let tasaSel = 'bcv';
+
+function setTasa(k){
+  tasaSel = k;
+  document.querySelectorAll('.rate-btn').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tasa===k)));
+  const v = document.getElementById('tasa-valor');
+  if(v) v.textContent = TASAS[k].toFixed(2) + ' Bs/$';
+  // recalcular desde el campo que tenga valor (prioridad Bs)
+  if(document.getElementById('conv-bs').value) convDesde('bs');
+  else if(document.getElementById('conv-usd').value) convDesde('usd');
+}
+
+function convDesde(origen){
+  const t = TASAS[tasaSel];
+  const bs = document.getElementById('conv-bs');
+  const usd = document.getElementById('conv-usd');
+  if(origen === 'bs'){
+    const val = parseFloat(bs.value) || 0;
+    usd.value = val > 0 ? (val / t).toFixed(2) : '';
+  } else {
+    const val = parseFloat(usd.value) || 0;
+    bs.value = val > 0 ? (val * t).toFixed(2) : '';
+  }
+}
+function limpiarConv(){
+  document.getElementById('conv-bs').value = '';
+  document.getElementById('conv-usd').value = '';
+}
+
+/* ===================== RESPALDO / IMPORTAR ===================== */
+function exportarDatos(){
+  const payload = {
+    app: 'fiadospro',
+    version: 1,
+    exportado: new Date().toISOString(),
+    clientes: _clientes, fiados: _fiados, contado: _contado
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'fiadospro-respaldo-' + hoy() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast('💾 Respaldo descargado (' + (_clientes.length + _fiados.length + _contado.length) + ' registros)');
+}
+
+function importarDatos(){
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.onchange = () => {
+    const file = inp.files && inp.files[0];
+    if(!file) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try{
+        const d = JSON.parse(fr.result);
+        const clientes = Array.isArray(d) ? d : (d.clientes || []);
+        const fiados   = Array.isArray(d) ? [] : (d.fiados || []);
+        const contado  = Array.isArray(d) ? [] : (d.contado || []);
+        if(!confirm('¿Restaurar respaldo? (' + clientes.length + ' clientes, ' + fiados.length + ' fiados, ' + contado.length + ' ventas de contado)')){
+          return;
+        }
+        _clientes = clientes; _fiados = fiados; _contado = contado;
+        migrateFiados(); migrateContado();
+        if(modoLocal){ toast('⚠ En modo Jarvis el respaldo no se sube al servidor'); }
+        saveLocal();
+        refreshSelect(); renderClientes(); renderFiados(); renderContado(); renderDashboard();
+        toast('✅ Respaldo restaurado');
+      }catch(e){ toast('❌ Archivo inválido: ' + e.message, 5000); }
+    };
+    fr.readAsText(file);
+  };
+  inp.click();
+}
+
+// botones de respaldo/importar a la barra de export
+(function(){
+  const cont = document.querySelector('.export-row');
+  if(!cont) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'export-btns';
+  wrap.innerHTML = '<button class="btn btn-ghost btn-sm" onclick="exportarDatos()">💾 Respaldo</button>'
+                 + '<button class="btn btn-ghost btn-sm" onclick="importarDatos()">📂 Importar</button>';
+  cont.appendChild(wrap);
+})();
+
+// inicializar la tasa al cargar
+setTasa('bcv');
+
 init();
 </script>
 
