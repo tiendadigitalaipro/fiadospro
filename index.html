@@ -142,6 +142,7 @@
   @media (max-width:640px){
     body{padding:14px}
     .dashboard{grid-template-columns:repeat(2,1fr);gap:10px}
+    .stat-value{font-size:18px}
     .stat{padding:12px 14px}
     .stat-value{font-size:19px}
     .section{padding:14px}
@@ -419,10 +420,11 @@ function renderDashboard(){
 
   const mixto=(bs,usd)=>fmt(bs,'Bs')+(usd>0?' · $'+usd.toFixed(2):'');
   document.getElementById('d-hoy').textContent=mixto(hoyBs,hoyUsd);
-  document.getElementById('d-hoy-sub').textContent=vendidosHoy.length+(vendidosHoy.length===1?' venta hoy':' ventas hoy');
+  document.getElementById('d-hoy-sub').textContent=vendidosHoy.length+' ventas hoy';
   document.getElementById('d-cobrado').textContent=mixto(cobradoBs,cobradoUsd);
+  document.getElementById('d-cobrado-sub').textContent='Abonos y pagos de hoy';
   document.getElementById('d-por-cobrar').textContent=mixto(porCobrarBs,porCobrarUsd);
-  document.getElementById('d-por-cobrar-sub').textContent=_fiados.filter(f=>f.estado!=='pagado'&&saldoDeFiado(f)>0).length+' fiado(s) abiertos';
+  document.getElementById('d-por-cobrar-sub').textContent=_fiados.filter(f=>f.estado!=='pagado'&&saldoDeFiado(f)>0).length+' fiados abiertos';
   document.getElementById('d-vencidos').textContent=vencidos;
   document.getElementById('d-vencidos-sub').textContent=vencidos===1?'1 vencido':'vencidos sin pago';
 
@@ -715,7 +717,7 @@ async function detectarModo(){
 }
 
 async function init(){
-  document.getElementById('fechaHoy').textContent=new Date().toLocaleDateString('es-VE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  (()=>{const f=new Date().toLocaleDateString('es-VE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('fechaHoy').textContent=f.charAt(0).toUpperCase()+f.slice(1)})();
   document.getElementById('f-fecha').value=hoy();
   await detectarModo();
   await cargarDatos();
