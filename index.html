@@ -164,25 +164,34 @@
   }
   @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
   .rise{animation:rise 220ms var(--ease-out) both}
-/* ---------- Conversion Bs <-> USD ---------- */
-.rates-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px}
-.rates-bar .rates-label{color:var(--text-3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
-.rate-btn{padding:6px 14px;font-size:12px;font-weight:700;color:var(--text-2);border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;min-height:32px;transition:color var(--dur) var(--ease-out),background var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out)}
-.rate-btn:hover{color:var(--text);border-color:var(--brand)}
-.rate-btn[aria-pressed="true"]{background:var(--brand-soft);color:var(--brand);border-color:var(--brand)}
-.rate-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.rate-value{color:var(--brand);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;margin-left:2px}
-.conv-group{display:flex;align-items:center;gap:6px;margin-left:auto}
-.conv-field{display:flex;align-items:center;gap:4px}
-.conv-field span{color:var(--text-3);font-size:12px;font-weight:600}
-.conv-field input{width:112px;min-height:34px;padding:7px 10px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
-.conv-field input:focus-visible{border-color:var(--brand);outline:none}
-.export-btns{display:flex;gap:6px;align-items:center}
+/* ---------- Barra de tasas: 3 campos editables ---------- */
+.rates-fields{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin:18px 0 6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px}
+.rate-field{display:flex;flex-direction:column;gap:3px;min-width:104px}
+.rate-field label{color:var(--text-3);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.rate-field input{width:100%;min-height:34px;padding:6px 9px;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;color:var(--text);transition:border-color var(--dur) var(--ease-out)}
+.rate-field input:focus{border-color:var(--brand);outline:none}
+.rate-field input::-webkit-outer-spin-button,.rate-field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.rate-field input[type=number]{-moz-appearance:textfield}
+.rates-note{color:var(--text-3);font-size:11px;align-self:center;margin-left:auto}
+
+/* ---------- Conversión automática en formularios ---------- */
+.conv-hint{margin-top:5px;font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums;min-height:15px;transition:color var(--dur) var(--ease-out)}
+.conv-hint strong{color:var(--brand);font-weight:700}
+.form-group .conv-hint{grid-column:1/-1}
+
+/* ---------- Modal (abonos) ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(4,6,8,.74);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9998;opacity:0;pointer-events:none;transition:opacity 180ms var(--ease-out)}
+.modal-bg.open{opacity:1;pointer-events:auto}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;width:100%;max-width:400px;box-shadow:0 24px 64px -24px rgba(0,0,0,.95);transform:translateY(10px) scale(.985);transition:transform 200ms var(--ease-out)}
+.modal-bg.open .modal{transform:none}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:3px}
+.modal .modal-sub{color:var(--text-3);font-size:12px;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.export-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 @media (max-width:760px){
-  .conv-group{margin-left:0;flex-basis:100%;justify-content:space-between}
-  .conv-field{flex:1}
-  .conv-field input{width:100%}
-  .rates-bar{padding:10px 12px;gap:6px}
+  .rates-fields{gap:10px;padding:11px 12px}
+  .rate-field{flex:1 1 30%}
+  .rates-note{display:none}
 }
 
 </style>
@@ -215,23 +224,20 @@
     </div>
   </header>
 
-  <div class="rates-bar">
-    <span class="rates-label">Tasa</span>
-    <button class="rate-btn" data-tasa="bcv" aria-pressed="true" onclick="setTasa('bcv')">BCV</button>
-    <button class="rate-btn" data-tasa="usdt" aria-pressed="false" onclick="setTasa('usdt')">USDT</button>
-    <button class="rate-btn" data-tasa="p2p" aria-pressed="false" onclick="setTasa('p2p')">P2P</button>
-    <span class="rate-value" id="tasa-valor">—</span>
-
-    <div class="conv-group">
-      <label class="conv-field"><span>Bs</span>
-        <input type="number" id="conv-bs" inputmode="decimal" placeholder="0.00" min="0" step="0.01" oninput="convDesde('bs')">
-      </label>
-      <span style="color:var(--text-3);font-size:12px">⇄</span>
-      <label class="conv-field"><span>$</span>
-        <input type="number" id="conv-usd" inputmode="decimal" placeholder="0.00" min="0" step="0.01" oninput="convDesde('usd')">
-      </label>
-      <button class="btn btn-ghost btn-sm" onclick="limpiarConv()" title="Limpiar">✕</button>
+  <div class="rates-fields">
+    <div class="rate-field">
+      <label for="tasa-bcv">Tasa BCV</label>
+      <input type="number" id="tasa-bcv" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="guardarTasas()">
     </div>
+    <div class="rate-field">
+      <label for="tasa-usdt">Tasa USDT</label>
+      <input type="number" id="tasa-usdt" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="guardarTasas()">
+    </div>
+    <div class="rate-field">
+      <label for="tasa-p2p">Tasa P2P</label>
+      <input type="number" id="tasa-p2p" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="guardarTasas()">
+    </div>
+    <span class="rates-note">Se guardan solas · se usan para convertir en cada registro</span>
   </div>
 
 
@@ -268,12 +274,22 @@
       <div class="form-row">
         <div class="form-group"><label for="f-cliente">Cliente</label><select id="f-cliente"><option value="">Seleccionar...</option></select></div>
         <div class="form-group"><label for="f-moneda">Moneda</label>
-          <select id="f-moneda" onchange="actualizarLabelMonto()">
+          <select id="f-moneda" onchange="actualizarLabelMonto();actualizarEquivFiado()">
             <option value="Bs">Bolívares (Bs)</option>
             <option value="$">Dólares ($)</option>
           </select>
         </div>
-        <div class="form-group"><label for="f-monto" id="label-monto">Monto (Bs)</label><input type="number" id="f-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div>
+        <div class="form-group"><label for="f-monto" id="label-monto">Monto (Bs)</label>
+          <input type="number" id="f-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="actualizarEquivFiado()">
+          <div class="conv-hint" id="f-equiv" aria-live="polite"></div>
+        </div>
+        <div class="form-group"><label for="f-tasa">Tasa</label>
+          <select id="f-tasa" onchange="actualizarEquivFiado()">
+            <option value="bcv">BCV</option>
+            <option value="usdt">USDT</option>
+            <option value="p2p">P2P</option>
+          </select>
+        </div>
         <div class="form-group"><label for="f-fecha">Vence</label><input type="date" id="f-fecha"></div>
       </div>
       <div class="form-group" style="margin-bottom:12px"><label for="f-desc">Descripción</label><input type="text" id="f-desc" placeholder="Ej: 2kg arroz, 1 aceite..."></div>
@@ -314,12 +330,22 @@
       <div class="form-row">
         <div class="form-group"><label for="co-desc">Detalle</label><input type="text" id="co-desc" placeholder="Ej: 1 harina, 2 litros aceite"></div>
         <div class="form-group"><label for="co-moneda">Moneda</label>
-          <select id="co-moneda" onchange="actualizarLabelContado()">
+          <select id="co-moneda" onchange="actualizarLabelContado();actualizarEquivContado()">
             <option value="Bs">Bolívares (Bs)</option>
             <option value="$">Dólares ($)</option>
           </select>
         </div>
-        <div class="form-group"><label for="co-monto" id="label-contado">Monto (Bs)</label><input type="number" id="co-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div>
+        <div class="form-group"><label for="co-monto" id="label-contado">Monto (Bs)</label>
+          <input type="number" id="co-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="actualizarEquivContado()">
+          <div class="conv-hint" id="co-equiv" aria-live="polite"></div>
+        </div>
+        <div class="form-group"><label for="co-tasa">Tasa</label>
+          <select id="co-tasa" onchange="actualizarEquivContado()">
+            <option value="bcv">BCV</option>
+            <option value="usdt">USDT</option>
+            <option value="p2p">P2P</option>
+          </select>
+        </div>
         <div class="form-group"><label for="co-cliente">Cliente (opcional)</label><input type="text" id="co-cliente" placeholder="Opcional"></div>
       </div>
       <button class="btn" onclick="guardarContado()">+ Registrar contado</button>
@@ -364,6 +390,35 @@
       </div>
     </div>
   </section>
+</div>
+<div class="modal-bg" id="modal-abono" onclick="if(event.target===this)cerrarAbono()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="abono-titulo">
+    <h3 id="abono-titulo">Registrar abono</h3>
+    <p class="modal-sub" id="abono-info"></p>
+    <div class="form-row">
+      <div class="form-group"><label for="ab-moneda">Moneda</label>
+        <select id="ab-moneda" onchange="actualizarEquivAbono()">
+          <option value="Bs">Bolívares (Bs)</option>
+          <option value="$">Dólares ($)</option>
+        </select>
+      </div>
+      <div class="form-group"><label for="ab-monto">Monto</label>
+        <input type="number" id="ab-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="actualizarEquivAbono()">
+        <div class="conv-hint" id="ab-equiv" aria-live="polite"></div>
+      </div>
+      <div class="form-group"><label for="ab-tasa">Tasa</label>
+        <select id="ab-tasa" onchange="actualizarEquivAbono()">
+          <option value="bcv">BCV</option>
+          <option value="usdt">USDT</option>
+          <option value="p2p">P2P</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarAbono()">Cancelar</button>
+      <button class="btn" onclick="confirmarAbono()">Registrar abono</button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -609,23 +664,49 @@ async function borrarFiado(id){
 
 function abonar(fiadoId){
   const f=_fiados.find(x=>x.id===fiadoId);if(!f)return;
-  const maxPago=saldoDeFiado(f);
-  if(maxPago<=0){toast('Este fiado ya está pagado');return}
-  const resp=prompt(`Abonar al fiado de ${maxPago.toFixed(2)} ${f.moneda}. ¿Cuánto desea pagar ahora?`,maxPago.toFixed(2));
-  if(resp===null)return;
-  const monto=parseFloat(resp.replace(/[^0-9.-]/g,''));
-  if(!monto||monto<=0){toast('Monto inválido');return}
+  const saldo=saldoDeFiado(f);
+  if(saldo<=0){toast('Este fiado ya está pagado');return}
+  if(modoLocal){toast('⚠ Modo Jarvis: abre el backend para registrar abonos');return}
+  abonoFiadoId=fiadoId;
+  const c=_clientes.find(x=>x.id===f.clienteId)||{nombre:'?'};
+  document.getElementById('abono-titulo').textContent='Abono de '+c.nombre;
+  document.getElementById('abono-info').textContent='Saldo pendiente: '+fmt(saldo,f.moneda||'Bs');
+  document.getElementById('ab-moneda').value=f.moneda==='$'?'$':'Bs';
+  document.getElementById('ab-monto').value='';
+  document.getElementById('ab-tasa').value=tasaSel||'bcv';
+  actualizarEquivAbono();
+  document.getElementById('modal-abono').classList.remove('hidden');
+  document.getElementById('modal-abono').style.opacity='1';
+  document.getElementById('modal-abono').style.pointerEvents='auto';
+  setTimeout(()=>document.getElementById('ab-monto').focus(),200);
+}
+function cerrarAbono(){
+  document.getElementById('modal-abono').style.opacity='0';
+  document.getElementById('modal-abono').style.pointerEvents='none';
+}
+function confirmarAbono(){
+  if(!abonoFiadoId){cerrarAbono();return;}
+  const monto=parseFloat(document.getElementById('ab-monto').value)||0;
+  if(monto<=0){toast('⚠ Ingresa un monto válido');return}
+  const f=_fiados.find(x=>x.id===abonoFiadoId);if(!f)return;
+  const moneda=document.getElementById('ab-moneda').value;
   if(!modoLocal){
     if(!f.abonos)f.abonos=[];
-    f.abonos.push({id:uid(),monto,fecha:hoy()});
+    f.abonos.push({id:uid(),monto,moneda,fecha:hoy()});
     if(totalAbonos(f)>=f.monto)f.estado='pagado';
     saveLocal();
-    renderFiados();renderDashboard();
-    posthog?.capture('abono_realizado',{monto,fiado_id:fiadoId});
-    toast('✅ Abono registrado: '+fmt(monto,f.moneda));
-  } else {
-    toast('⚠ Modo Jarvis: abre el backend para registrar abonos');
   }
+  cerrarAbono();
+  renderFiados();renderDashboard();
+  posthog?.capture('abono_realizado',{monto,moneda,fiado_id:abonoFiadoId});
+  toast('✅ Abono registrado: '+fmt(monto,f.moneda||'Bs'));
+}
+function actualizarEquivAbono(){
+  const el=document.getElementById('ab-equiv');if(!el)return;
+  const m=parseFloat(document.getElementById('ab-monto').value)||0;
+  const mon=document.getElementById('ab-moneda').value;
+  const tipo=document.getElementById('ab-tasa').value;
+  el.innerHTML=previewConv(m,mon,tipo);
 }
 
 /* ===================== CONTADO ===================== */
@@ -764,35 +845,61 @@ async function init(){
   await cargarDatos();
   refreshSelect();renderDashboard();renderFiados();renderContado();renderClientes();
 }
-/* ===================== CONVERSION Bs <-> USD ===================== */
-const TASAS = {bcv: 36.70, usdt: 36.90, p2p: 36.50};
-let tasaSel = 'bcv';
+/* ===================== TASAS persistentes ===================== */
+const TASA_DEF={bcv:36.70,usdt:36.90,p2p:36.50};
+let TASAS=Object.assign({},TASA_DEF);
+let tasaSel='bcv';
 
-function setTasa(k){
-  tasaSel = k;
-  document.querySelectorAll('.rate-btn').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tasa===k)));
-  const v = document.getElementById('tasa-valor');
-  if(v) v.textContent = TASAS[k].toFixed(2) + ' Bs/$';
-  // recalcular desde el campo que tenga valor (prioridad Bs)
-  if(document.getElementById('conv-bs').value) convDesde('bs');
-  else if(document.getElementById('conv-usd').value) convDesde('usd');
+function cargarTasas(){
+  try{const g=JSON.parse(localStorage.getItem('fp_tasas')||'null');
+    if(g){TASAS.bcv=g.bcv&&isFinite(parseFloat(g.bcv))?parseFloat(g.bcv):TASA_DEF.bcv;
+          TASAS.usdt=g.usdt&&isFinite(parseFloat(g.usdt))?parseFloat(g.usdt):TASA_DEF.usdt;
+          TASAS.p2p=g.p2p&&isFinite(parseFloat(g.p2p))?parseFloat(g.p2p):TASA_DEF.p2p;}
+    else{TASAS=Object.assign({},TASA_DEF);}
+    const s=localStorage.getItem('fp_tasa_sel');
+    if(s&&['bcv','usdt','p2p'].includes(s))tasaSel=s;
+  }catch(e){TASAS=Object.assign({},TASA_DEF);}
+  const bk=document.getElementById('tasa-bcv'),uk=document.getElementById('tasa-usdt'),pk=document.getElementById('tasa-p2p');
+  if(bk)bk.value=TASAS.bcv||'';
+  if(uk)uk.value=TASAS.usdt||'';
+  if(pk)pk.value=TASAS.p2p||'';
 }
+function guardarTasas(){
+  ['bcv','usdt','p2p'].forEach(k=>{
+    const v=parseFloat(document.getElementById('tasa-'+k).value);
+    TASAS[k]=(isFinite(v)&&v>0)?v:TASAS[k];
+  });
+  try{localStorage.setItem('fp_tasas',JSON.stringify(TASAS));}catch(e){}
+  actualizarEquivFiado();actualizarEquivContado();
+}
+function selectTasa(k){
+  if(!['bcv','usdt','p2p'].includes(k))return;
+  tasaSel=k;localStorage.setItem('fp_tasa_sel',k);
+  actualizarEquivFiado();actualizarEquivContado();
+}
+function tasaActiva(){const t=TASAS[tasaSel];return isFinite(t)&&t>0?t:0}
 
-function convDesde(origen){
-  const t = TASAS[tasaSel];
-  const bs = document.getElementById('conv-bs');
-  const usd = document.getElementById('conv-usd');
-  if(origen === 'bs'){
-    const val = parseFloat(bs.value) || 0;
-    usd.value = val > 0 ? (val / t).toFixed(2) : '';
-  } else {
-    const val = parseFloat(usd.value) || 0;
-    bs.value = val > 0 ? (val * t).toFixed(2) : '';
-  }
+/* ===================== Convertir Bs <-> USD (por formulario) ===================== */
+function fmtMoneda(v,mon){return mon==='$'?'$ '+v.toFixed(2):'Bs. '+v.toFixed(2)}
+function previewConv(monto,moneda,tipo){
+  const t=TASAS[tipo]||0;if(!monto||!t||monto<=0)return'';
+  const eq=moneda==='$'?monto*t:monto/t;
+  const eqMon=moneda==='Bs'?'$':'Bs';
+  return'≈ <strong>'+fmtMoneda(eq,eqMon)+'</strong> <span class="tasa-ref">(tasa '+tipo.toUpperCase()+' '+t.toFixed(2)+')</span>';
 }
-function limpiarConv(){
-  document.getElementById('conv-bs').value = '';
-  document.getElementById('conv-usd').value = '';
+function actualizarEquivFiado(){
+  const el=document.getElementById('f-equiv');if(!el)return;
+  const m=parseFloat(document.getElementById('f-monto').value)||0;
+  const mon=document.getElementById('f-moneda').value;
+  const tipo=document.getElementById('f-tasa').value;
+  el.innerHTML=previewConv(m,mon,tipo);
+}
+function actualizarEquivContado(){
+  const el=document.getElementById('co-equiv');if(!el)return;
+  const m=parseFloat(document.getElementById('co-monto').value)||0;
+  const mon=document.getElementById('co-moneda').value;
+  const tipo=document.getElementById('co-tasa').value;
+  el.innerHTML=previewConv(m,mon,tipo);
 }
 
 /* ===================== RESPALDO / IMPORTAR ===================== */
@@ -854,8 +961,10 @@ function importarDatos(){
   cont.appendChild(wrap);
 })();
 
-// inicializar la tasa al cargar
-setTasa('bcv');
+// inicializar tasas al cargar
+cargarTasas();
+actualizarEquivFiado();
+actualizarEquivContado();
 
 init();
 </script>
